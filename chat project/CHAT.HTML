@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProChat - King Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    
+    <style>
+        /* === THEME VARIABLES === */
+        :root {
+            /* Light Theme Definition */
+            --primary-color: #008069; 
+            --app-bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            
+            --card-bg: #ffffff;
+            --text-main: #000000;
+            --text-muted: #6c757d;
+            
+            --sidebar-bg: #ffffff;
+            --sidebar-header: #f0f2f5;
+            --sidebar-hover: #f5f6f6;
+            --border-color: #ddd;
+            
+            --chat-bg-color: #efe7dd;
+            --chat-bg-img: url("https://www.transparenttextures.com/patterns/cubes.png");
+            
+            --msg-in-bg: #ffffff;
+            --msg-out-bg: #d9fdd3;
+            --msg-text: #111b21;
+            
+            --input-area-bg: #f0f2f5;
+            --input-field-bg: #ffffff;
+            --input-text: #000;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Definition */
+            --app-bg-gradient: #090e11; 
+            
+            --card-bg: #1f2c34; 
+            --text-main: #e9edef;
+            --text-muted: #8696a0;
+            
+            --sidebar-bg: #111b21;
+            --sidebar-header: #202c33;
+            --sidebar-hover: #2a3942;
+            --border-color: #2a3942;
+            
+            --chat-bg-color: #0b141a;
+            --chat-bg-img: none; 
+            
+            --msg-in-bg: #202c33;
+            --msg-out-bg: #005c4b;
+            --msg-text: #e9edef;
+            
+            --input-area-bg: #202c33;
+            --input-field-bg: #2a3942;
+            --input-text: #e9edef;
+        }
+
+        body {
+            background: var(--app-bg-gradient);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            transition: background 0.3s ease;
+        }
+
+        /* Common Text Colors */
+        h1, h2, h3, h4, h5, h6, strong, p, div { color: var(--text-main); }
+        .text-muted { color: var(--text-muted) !important; }
+        
+        /* Form Controls */
+        .form-control {
+            background-color: var(--input-field-bg);
+            border: 1px solid var(--border-color);
+            color: var(--input-text);
+        }
+        .form-control:focus {
+            background-color: var(--input-field-bg);
+            color: var(--input-text);
+            border-color: var(--primary-color);
+            box-shadow: none;
+        }
+        .form-control::placeholder { color: var(--text-muted); opacity: 0.7; }
+
+        /* --- AUTH CONTAINERS --- */
+        .auth-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+            animation: fadeIn 0.5s ease;
+            position: relative;
+        }
+
+        /* --- CHAT INTERFACE --- */
+        .chat-app-container {
+            width: 100%;
+            height: 100vh;
+            background: var(--sidebar-bg);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 350px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            background: var(--sidebar-header);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .user-list { flex: 1; overflow-y: auto; }
+
+        .user-item {
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .user-item:hover { background-color: var(--sidebar-hover); }
+        
+        /* AVATAR STYLES (Updated for Image) */
+        .avatar {
+            width: 45px; height: 45px; border-radius: 50%;
+            background: #6c757d;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: bold; margin-right: 15px; font-size: 1.2rem;
+            flex-shrink: 0;
+            overflow: hidden; /* Ensures the square image is cut into a circle */
+        }
+        
+        /* This forces the king.jpg to fill the circle perfectly */
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar.admin-avatar { background: #0d6efd; }
+        .avatar.group-avatar { background: #ffc107; color: #333; }
+
+        /* Main Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--chat-bg-color);
+            background-image: var(--chat-bg-img);
+            position: relative;
+        }
+
+        .chat-header {
+            background: var(--sidebar-header);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            height: 60px;
+        }
+
+        /* Messages */
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .msg-row { display: flex; width: 100%; }
+        .msg-row.right { justify-content: flex-end; }
+        .msg-row.left { justify-content: flex-start; }
+
+        .chat-bubble {
+            max-width: 65%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            font-size: 0.95rem;
+            display: flex;
+            flex-direction: column;
+            color: var(--msg-text);
+        }
+
+        .msg-row.left .chat-bubble {
+            background: var(--msg-in-bg);
+            border-top-left-radius: 0;
+        }
+
+        .msg-row.right .chat-bubble {
+            background: var(--msg-out-bg);
+            border-top-right-radius: 0;
+        }
+
+        .bubble-name {
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-bottom: 2px;
+            color: #d85c27; 
+        }
+        .msg-row.right .bubble-name { display: none; }
+
+        .bubble-meta {
+            font-size: 0.65rem;
+            opacity: 0.7;
+            align-self: flex-end;
+            margin-top: 4px;
+            color: var(--text-main);
+        }
+
+        /* Input Area */
+        .chat-input-wrapper {
+            background: var(--sidebar-header);
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Helpers */
+        .hidden { display: none !important; }
+        .badge-admin { background-color: #0d6efd; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; margin-left: 5px; }
+        
+        .theme-toggle {
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-size: 1.2rem;
+            transition: transform 0.2s;
+        }
+        .theme-toggle:hover { transform: scale(1.1); }
+
+        /* Admin Dashboard List Overrides */
+        .list-group-item {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 100%; position: absolute; height: 100%; z-index: 100; }
+            .sidebar.mobile-hidden { transform: translateX(-100%); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="view-login" class="auth-card">
+        <div class="d-flex justify-content-between">
+            <div></div> <button class="theme-toggle" onclick="ui.toggleTheme()" title="Toggle Theme"><i id="theme-icon-login" class="bi bi-sun-fill"></i></button>
+        </div>
+        <h3 class="text-center mb-4"><i class="bi bi-chat-dots-fill text-primary"></i> ProChat Login</h3>
+        <form id="login-form">
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input type="text" id="login-user" class="form-control" placeholder="izuku9843" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" id="login-pass" class="form-control" placeholder="Enter password" required>
+            </div>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary">Sign In</button>
+            </div>
+        </form>
+        <div class="text-center mt-3">
+            <button class="btn btn-link text-decoration-none" onclick="app.nav('forgot')">Forgot Password?</button>
+        </div>
+    </div>
+
+    <div id="view-forgot" class="auth-card hidden">
+        <h4 class="text-center mb-3">Reset Password</h4>
+        <form id="forgot-form">
+            <div class="mb-2"><input type="text" id="f-user" class="form-control" placeholder="Username" required></div>
+            <div class="mb-2"><input type="password" id="f-old" class="form-control" placeholder="Old Password" required></div>
+            <div class="mb-2"><input type="password" id="f-new" class="form-control" placeholder="New Password" required></div>
+            <div class="mb-3"><input type="password" id="f-confirm" class="form-control" placeholder="Confirm New Password" required></div>
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-warning text-white">Change Password</button>
+                <button type="button" class="btn btn-outline-secondary" onclick="app.nav('login')">Back</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="view-admin-dash" class="auth-card hidden" style="max-width: 800px;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="bi bi-shield-lock-fill"></i> Admin Panel</h4>
+            <div>
+                <button class="theme-toggle me-2" onclick="ui.toggleTheme()"><i id="theme-icon-admin" class="bi bi-sun-fill"></i></button>
+                <button onclick="app.enterChat()" class="btn btn-primary me-2"><i class="bi bi-chat-text"></i> Go to Chat</button>
+                <button onclick="app.logout()" class="btn btn-danger">Logout</button>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 border-end" style="border-color: var(--border-color) !important;">
+                <h5>Create User</h5>
+                <form id="create-user-form" class="mb-4">
+                    <div class="input-group mb-2">
+                        <input type="text" id="new-u-name" class="form-control" placeholder="Username" required>
+                        <input type="password" id="new-u-pass" class="form-control" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Add User</button>
+                </form>
+
+                <h5>Manage Groups</h5>
+                <div class="input-group mb-2">
+                    <input type="text" id="new-group-name" class="form-control" placeholder="New Group Name">
+                    <button onclick="adminOps.createGroup()" class="btn btn-outline-primary">Create</button>
+                </div>
+                <ul id="admin-group-list" class="list-group"></ul>
+            </div>
+
+            <div class="col-md-6">
+                <h5>User Management</h5>
+                <div class="alert alert-info py-1 small" style="background: var(--input-area-bg); border-color: var(--border-color); color: var(--text-main);">
+                    Blocked users cannot login.
+                </div>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <ul id="admin-user-list" class="list-group">
+                        </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-chat" class="chat-app-container hidden">
+        
+        <div id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="d-flex align-items-center">
+                    <div class="avatar admin-avatar me-2" id="current-user-avatar"></div>
+                    <div>
+                        <strong id="display-username">User</strong>
+                        <div class="small text-muted" id="display-role">Online</div>
+                    </div>
+                </div>
+                <div>
+                    <button class="theme-toggle me-1" onclick="ui.toggleTheme()"><i id="theme-icon-chat" class="bi bi-sun-fill"></i></button>
+                    <button id="btn-admin-panel" class="btn btn-sm btn-outline-secondary hidden" onclick="app.nav('admin')" title="Admin Dashboard"><i class="bi bi-speedometer2"></i></button>
+                    <button onclick="app.logout()" class="btn btn-sm btn-outline-danger" title="Logout"><i class="bi bi-box-arrow-right"></i></button>
+                </div>
+            </div>
+
+            <div class="p-2" style="background: var(--sidebar-bg);">
+                <input type="text" class="form-control form-control-sm" placeholder="Search chats...">
+            </div>
+
+            <div id="contact-list" class="user-list">
+                </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">
+                <button class="btn btn-sm btn-light d-md-none me-2" onclick="ui.toggleSidebar()"><i class="bi bi-arrow-left"></i></button>
+                
+                <div class="d-flex align-items-center">
+                    <div id="chat-header-avatar" class="avatar me-2" style="width:35px; height:35px; font-size:1rem;">#</div>
+                    <strong id="chat-header-name">Select a chat</strong>
+                </div>
+            </div>
+
+            <div id="messages-box" class="messages-container">
+                <div class="text-center text-muted mt-5">
+                    <i class="bi bi-chat-square-quote fs-1"></i>
+                    <p>Select a group or user to start chatting.</p>
+                </div>
+            </div>
+
+            <div class="chat-input-wrapper">
+                <input type="text" id="msg-input" class="form-control" placeholder="Type a message..." disabled>
+                <button id="send-btn" class="btn btn-primary" disabled><i class="bi bi-send-fill"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA STORE SIMULATION ---
+        const DB = {
+            init() {
+                if (!localStorage.getItem('pc_users')) {
+                    // Default Admin: izuku9843 / 12345678
+                    const admins = [{ username: 'izuku9843', password: '12345678', role: 'admin', status: 'active' }];
+                    localStorage.setItem('pc_users', JSON.stringify(admins));
+                }
+                if (!localStorage.getItem('pc_groups')) {
+                    localStorage.setItem('pc_groups', JSON.stringify([{ id: 'g1', name: 'General Chat' }]));
+                }
+                if (!localStorage.getItem('pc_msgs')) {
+                    localStorage.setItem('pc_msgs', JSON.stringify([]));
+                }
+            },
+            getUsers: () => JSON.parse(localStorage.getItem('pc_users')),
+            setUsers: (u) => localStorage.setItem('pc_users', JSON.stringify(u)),
+            getGroups: () => JSON.parse(localStorage.getItem('pc_groups')),
+            setGroups: (g) => localStorage.setItem('pc_groups', JSON.stringify(g)),
+            getMsgs: () => JSON.parse(localStorage.getItem('pc_msgs')),
+            addMsg: (msg) => {
+                const msgs = DB.getMsgs();
+                msgs.push(msg);
+                localStorage.setItem('pc_msgs', JSON.stringify(msgs));
+            }
+        };
+
+        DB.init();
+
+        // --- 2. APP STATE ---
+        const state = {
+            currentUser: null, 
+            currentChat: null,
+        };
+
+        // --- 3. UI CONTROLLER ---
+        const ui = {
+            views: ['login', 'forgot', 'admin-dash', 'chat'],
+            
+            initTheme() {
+                // Default to 'dark'
+                const saved = localStorage.getItem('pc_theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', saved);
+                this.updateThemeIcons(saved);
+            },
+
+            toggleTheme() {
+                const current = document.documentElement.getAttribute('data-theme');
+                const next = current === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('pc_theme', next);
+                this.updateThemeIcons(next);
+            },
+
+            updateThemeIcons(theme) {
+                const iconClass = theme === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill';
+                ['theme-icon-login', 'theme-icon-admin', 'theme-icon-chat'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el) el.className = `bi ${iconClass}`;
+                });
+            },
+            
+            show(viewId) {
+                this.views.forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+                document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            },
+
+            toggleSidebar() {
+                document.getElementById('sidebar').classList.toggle('mobile-hidden');
+            },
+
+            scrollToBottom() {
+                const box = document.getElementById('messages-box');
+                box.scrollTop = box.scrollHeight;
+            },
+
+            // --- AVATAR HELPER FUNCTION ---
+            getAvatarHTML(username) {
+                // Check if the user is the specific admin "izuku9843"
+                if (username === 'izuku9843') {
+                    // Use the king.jpg image
+                    return `<img src="king.jpg" alt="${username}">`;
+                }
+                // For everyone else, just use the first letter
+                return username.charAt(0).toUpperCase();
+            }
+        };
+
+        ui.initTheme(); // Run immediately
+
+        // --- 4. CORE APPLICATION LOGIC ---
+        const app = {
+            nav(to) {
+                if (to === 'admin') {
+                    if (state.currentUser?.role === 'admin') {
+                        adminOps.renderDashboard();
+                        ui.show('admin-dash');
+                    }
+                } else {
+                    ui.show(to);
+                }
+            },
+
+            login(username, password) {
+                const users = DB.getUsers();
+                const user = users.find(u => u.username === username && u.password === password);
+
+                if (!user) return alert("Invalid Username or Password");
+                if (user.status === 'blocked') return alert("Access Denied: You are blacklisted.");
+
+                state.currentUser = user;
+                
+                if (user.role === 'admin') {
+                    this.nav('admin');
+                } else {
+                    this.enterChat();
+                }
+            },
+
+            logout() {
+                state.currentUser = null;
+                state.currentChat = null;
+                this.nav('login');
+            },
+
+            enterChat() {
+                ui.show('chat');
+                
+                document.getElementById('display-username').innerHTML = state.currentUser.username + (state.currentUser.role === 'admin' ? ' <span class="badge-admin">Admin</span>' : '');
+                
+                // --- UPDATE: Use getAvatarHTML for current user ---
+                document.getElementById('current-user-avatar').innerHTML = ui.getAvatarHTML(state.currentUser.username);
+                
+                if (state.currentUser.role === 'admin') {
+                    document.getElementById('btn-admin-panel').classList.remove('hidden');
+                } else {
+                    document.getElementById('btn-admin-panel').classList.add('hidden');
+                }
+
+                this.renderSidebar();
+                
+                // Default to General Group
+                const groups = DB.getGroups();
+                if (groups.length > 0) this.openChat('group', groups[0].id, groups[0].name);
+            },
+
+            renderSidebar() {
+                const list = document.getElementById('contact-list');
+                list.innerHTML = '';
+
+                // 1. GROUPS (Visible to everyone)
+                const groups = DB.getGroups();
+                list.innerHTML += `<div class="text-muted small px-3 mt-2">GROUPS</div>`;
+                groups.forEach(g => {
+                    list.innerHTML += `
+                        <div class="user-item" onclick="app.openChat('group', '${g.id}', '${g.name}')">
+                            <div class="avatar group-avatar"><i class="bi bi-people-fill"></i></div>
+                            <div>${g.name}</div>
+                        </div>`;
+                });
+
+                // 2. USERS (Visibility Logic)
+                list.innerHTML += `<div class="text-muted small px-3 mt-3">DIRECT MESSAGES</div>`;
+                const users = DB.getUsers();
+                
+                users.forEach(u => {
+                    if (u.username === state.currentUser.username) return; // Skip self
+
+                    const isAdmin = u.role === 'admin';
+                    const canSee = state.currentUser.role === 'admin' || isAdmin; 
+
+                    if (canSee) {
+                        const badge = isAdmin ? '<i class="bi bi-shield-fill-check text-primary"></i> ' : '';
+                        
+                        // --- UPDATE: Use getAvatarHTML for list users ---
+                        list.innerHTML += `
+                            <div class="user-item" onclick="app.openChat('private', '${u.username}', '${u.username}')">
+                                <div class="avatar ${isAdmin ? 'admin-avatar' : ''}">${ui.getAvatarHTML(u.username)}</div>
+                                <div>${badge}${u.username}</div>
+                            </div>`;
+                    }
+                });
+            },
+
+            openChat(type, id, name) {
+                state.currentChat = { type, id, name };
+                
+                document.getElementById('chat-header-name').innerText = name;
+                
+                // --- UPDATE: Handle Chat Header Avatar ---
+                const avatarContent = (type === 'group') ? '<i class="bi bi-people-fill"></i>' : ui.getAvatarHTML(name);
+                document.getElementById('chat-header-avatar').innerHTML = avatarContent;
+                document.getElementById('chat-header-avatar').className = type === 'group' ? 'avatar me-2 group-avatar' : 'avatar me-2 admin-avatar';
+                
+                document.getElementById('msg-input').disabled = false;
+                document.getElementById('send-btn').disabled = false;
+                document.getElementById('sidebar').classList.remove('mobile-hidden');
+
+                this.renderMessages();
+            },
+
+            sendMessage() {
+                const input = document.getElementById('msg-input');
+                const text = input.value.trim();
+                if (!text || !state.currentChat) return;
+
+                const newMsg = {
+                    from: state.currentUser.username,
+                    to: state.currentChat.id, 
+                    type: state.currentChat.type,
+                    text: text,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    timestamp: Date.now()
+                };
+
+                DB.addMsg(newMsg);
+                input.value = '';
+                this.renderMessages(); 
+            },
+
+            renderMessages() {
+                if (!state.currentChat) return;
+                const box = document.getElementById('messages-box');
+                box.innerHTML = '';
+
+                const allMsgs = DB.getMsgs();
+                
+                const chatMsgs = allMsgs.filter(m => {
+                    if (state.currentChat.type === 'group') {
+                        return m.type === 'group' && m.to === state.currentChat.id;
+                    } else {
+                        return m.type === 'private' && 
+                               ((m.from === state.currentUser.username && m.to === state.currentChat.id) || 
+                                (m.from === state.currentChat.id && m.to === state.currentUser.username));
+                    }
+                });
+
+                if (chatMsgs.length === 0) {
+                    box.innerHTML = '<div class="text-center text-muted mt-4 small">No messages yet.</div>';
+                    return;
+                }
+
+                chatMsgs.forEach(m => {
+                    const isMe = m.from === state.currentUser.username;
+                    const sideClass = isMe ? 'right' : 'left';
+                    
+                    const html = `
+                        <div class="msg-row ${sideClass}">
+                            <div class="chat-bubble">
+                                <span class="bubble-name">${isMe ? 'You' : m.from}</span>
+                                <div>${m.text}</div>
+                                <span class="bubble-meta">${m.time}</span>
+                            </div>
+                        </div>
+                    `;
+                    box.innerHTML += html;
+                });
+                
+                ui.scrollToBottom();
+            }
+        };
+
+        // --- 5. ADMIN OPERATIONS ---
+        const adminOps = {
+            renderDashboard() {
+                const uList = document.getElementById('admin-user-list');
+                const users = DB.getUsers();
+                uList.innerHTML = '';
+                
+                users.forEach((u, index) => {
+                    if (u.username === 'izuku9843') return; 
+
+                    const isBlocked = u.status === 'blocked';
+                    const blockBtn = isBlocked 
+                        ? `<button onclick="adminOps.toggleBlock(${index})" class="btn btn-sm btn-outline-success">Unblock</button>`
+                        : `<button onclick="adminOps.toggleBlock(${index})" class="btn btn-sm btn-outline-warning">Blacklist</button>`;
+
+                    uList.innerHTML += `
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <strong>${u.username}</strong> 
+                                ${isBlocked ? '<span class="badge bg-danger">BLOCKED</span>' : ''}
+                            </span>
+                            <div>
+                                ${blockBtn}
+                                <button onclick="adminOps.deleteUser(${index})" class="btn btn-sm btn-danger ms-1">Delete</button>
+                            </div>
+                        </li>`;
+                });
+
+                // Render Groups
+                const gList = document.getElementById('admin-group-list');
+                const groups = DB.getGroups();
+                gList.innerHTML = '';
+                groups.forEach((g, index) => {
+                    gList.innerHTML += `
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            ${g.name}
+                            <button onclick="adminOps.deleteGroup(${index})" class="btn btn-sm btn-outline-danger">X</button>
+                        </li>
+                    `;
+                });
+            },
+
+            createUser(e) {
+                e.preventDefault();
+                const name = document.getElementById('new-u-name').value;
+                const pass = document.getElementById('new-u-pass').value;
+                const users = DB.getUsers();
+
+                if (users.find(u => u.username === name)) return alert('User exists!');
+
+                users.push({ username: name, password: pass, role: 'user', status: 'active' });
+                DB.setUsers(users);
+                alert('User created successfully');
+                e.target.reset();
+                this.renderDashboard();
+            },
+
+            deleteUser(index) {
+                if(!confirm("Are you sure?")) return;
+                const users = DB.getUsers();
+                users.splice(index, 1);
+                DB.setUsers(users);
+                this.renderDashboard();
+            },
+
+            toggleBlock(index) {
+                const users = DB.getUsers();
+                users[index].status = users[index].status === 'active' ? 'blocked' : 'active';
+                DB.setUsers(users);
+                this.renderDashboard();
+            },
+
+            createGroup() {
+                const name = document.getElementById('new-group-name').value;
+                if (!name) return;
+                const groups = DB.getGroups();
+                groups.push({ id: 'g' + Date.now(), name: name });
+                DB.setGroups(groups);
+                document.getElementById('new-group-name').value = '';
+                this.renderDashboard();
+            },
+
+            deleteGroup(index) {
+                const groups = DB.getGroups();
+                groups.splice(index, 1);
+                DB.setGroups(groups);
+                this.renderDashboard();
+            }
+        };
+
+        // --- EVENT LISTENERS ---
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            app.login(document.getElementById('login-user').value, document.getElementById('login-pass').value);
+        });
+
+        document.getElementById('create-user-form').addEventListener('submit', (e) => adminOps.createUser(e));
+
+        document.getElementById('send-btn').addEventListener('click', () => app.sendMessage());
+        document.getElementById('msg-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') app.sendMessage();
+        });
+
+        document.getElementById('forgot-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const user = document.getElementById('f-user').value;
+            const old = document.getElementById('f-old').value;
+            const newP = document.getElementById('f-new').value;
+            const confP = document.getElementById('f-confirm').value;
+
+            if (newP !== confP) return alert("New passwords do not match");
+
+            const users = DB.getUsers();
+            const target = users.find(u => u.username === user && u.password === old);
+            
+            if (target) {
+                target.password = newP;
+                DB.setUsers(users);
+                alert("Password changed. Please login.");
+                app.nav('login');
+                e.target.reset();
+            } else {
+                alert("Incorrect username or old password.");
+            }
+        });
+
+        setInterval(() => {
+            if (state.currentChat) app.renderMessages();
+        }, 2000); 
+
+    </script>
+</body>
+</html>
